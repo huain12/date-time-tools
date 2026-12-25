@@ -1,0 +1,31 @@
+name: Extract zip
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract site and commit
+        run: |
+          if [ -f date-time-tools.zip ]; then
+            mkdir -p _extract
+            unzip -o date-time-tools.zip -d _extract
+            SRC=$(find _extract -name index.html -printf '%d %h\n' | sort -n | head -1 | cut -d' ' -f2-)
+            echo "SRC=$SRC"
+            ls -la _extract
+            if [ -z "$SRC" ]; then SRC=_extract; fi
+            cp -a "$SRC"/. .
+            rm -rf _extract date-time-tools.zip
+          fi
+          printf 'google-site-verification: google23948f65908bc3e6.html' > google23948f65908bc3e6.html
+          if [ ! -f sitemap.xml ]; then printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://huain12.github.io/date-time-tools/</loc></url>\n</urlset>\n' > sitemap.xml; fi
+          if [ ! -f robots.txt ]; then printf 'User-agent: *\nAllow: /\nSitemap: https://huain12.github.io/date-time-tools/sitemap.xml\n' > robots.txt; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Extract site files" && git push)
+
+#
